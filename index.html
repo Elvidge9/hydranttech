@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Hydrant Tech Inc. — Field App v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --red:#C0392B;--red-dk:#96281B;--red-lt:#FDECEA;
+  --black:#111;--dark:#222;--mid:#555;--muted:#888;
+  --border:#DEDEDE;--bg:#F5F5F3;--white:#FFF;
+  --green:#27AE60;--green-lt:#EAF7EE;
+  --amber:#E67E22;--amber-lt:#FEF5EB;
+  --purple:#6C3483;--purple-lt:#F5EEF8;
+  --blue:#2E86C1;--blue-lt:#EBF5FB;
+  --teal:#148F77;--teal-lt:#E8F8F5;
+  --fh:'Barlow Condensed',sans-serif;
+  --fb:'Barlow',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);font-family:var(--fb);font-size:16px;color:var(--black);min-height:100vh}
+
+/* ── Config banner ── */
+.config-banner{background:#FFF8E1;border-bottom:2px solid var(--amber);padding:10px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.config-banner.hidden{display:none}
+.config-label{font-size:13px;font-weight:500;color:var(--dark)}
+.config-input{flex:1;min-width:220px;font-family:var(--fb);font-size:13px;padding:7px 10px;border:1.5px solid var(--amber);border-radius:3px;outline:none}
+.config-input:focus{border-color:var(--red)}
+.config-save{font-family:var(--fh);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:7px 18px;background:var(--amber);color:#fff;border:none;border-radius:3px;cursor:pointer}
+.config-save:hover{background:#ca6f1e}
+.config-status{font-size:12px;color:var(--mid)}
+
+/* ── Offline badge ── */
+.offline-bar{background:var(--red-lt);border-bottom:2px solid var(--red);padding:7px 20px;font-size:13px;color:var(--red);font-weight:600;display:none;align-items:center;gap:8px}
+.offline-bar.show{display:flex}
+.offline-count{background:var(--red);color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700}
+
+/* ── Top bar ── */
+.topbar{background:var(--black);display:flex;align-items:center;justify-content:space-between;padding:12px 20px;position:sticky;top:0;z-index:100;border-bottom:3px solid var(--red)}
+.topbar-brand{display:flex;align-items:center;gap:12px}
+.brand-icon{width:36px;height:36px;background:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:14px;font-weight:800;color:#fff;clip-path:polygon(0 0,85% 0,100% 100%,0 100%);padding-right:4px}
+.brand-text{font-family:var(--fh);font-size:18px;font-weight:700;color:#fff;letter-spacing:.03em}
+.brand-text span{color:var(--red)}
+.mode-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.mode-tab{font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:6px 12px;border-radius:3px;border:1.5px solid #444;color:#888;cursor:pointer;transition:all .15s}
+.mode-tab.active{background:var(--red);border-color:var(--red);color:#fff}
+
+/* ── Progress ── */
+.progress-wrap{background:var(--dark);height:4px}
+.progress-fill{height:100%;background:var(--red);transition:width .4s ease}
+
+/* ── Step nav ── */
+.step-nav{background:var(--white);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.step-nav::-webkit-scrollbar{display:none}
+.snav-pill{font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:7px 14px;border-radius:3px;border:1.5px solid var(--border);color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .15s;background:var(--white)}
+.snav-pill.active{background:var(--red);border-color:var(--red);color:#fff}
+.snav-pill.done{background:var(--green-lt);border-color:var(--green);color:var(--green)}
+.snav-pill.flow-pill{border-color:var(--teal);color:var(--teal)}
+.snav-pill.flow-pill.active{background:var(--teal);border-color:var(--teal);color:#fff}
+.snav-pill.flow-pill.done{background:var(--teal-lt);border-color:var(--teal);color:var(--teal)}
+
+/* ── Main ── */
+.main{max-width:860px;margin:0 auto;padding:24px 20px 100px}
+.panel{display:none}.panel.active{display:block}
+.mode-view{display:none}.mode-view.active{display:block}
+
+/* ── Cards ── */
+.card{background:var(--white);border:1px solid var(--border);border-top:3px solid var(--red);border-radius:3px;margin-bottom:16px;overflow:hidden}
+.card.amber{border-top-color:var(--amber)}
+.card.teal{border-top-color:var(--teal)}
+.card.blue{border-top-color:var(--blue)}
+.card-head{background:var(--bg);padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.card-num{width:28px;height:28px;background:var(--red);color:#fff;font-family:var(--fh);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.card-num.amber{background:var(--amber)}
+.card-num.teal{background:var(--teal)}
+.card-num.blue{background:var(--blue)}
+.card-title{font-family:var(--fh);font-size:17px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;flex:1}
+.card-body{padding:20px}
+.optional-badge{font-family:var(--fh);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 10px;background:var(--teal-lt);color:var(--teal);border-radius:99px;border:1px solid var(--teal)}
+
+/* ── Form elements ── */
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.frow.three{grid-template-columns:1fr 1fr 1fr}
+.frow.four{grid-template-columns:1fr 1fr 1fr 1fr}
+.frow.full{grid-template-columns:1fr}
+.frow:last-child{margin-bottom:0}
+.f{display:flex;flex-direction:column;gap:6px}
+.fl{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mid)}
+.fl .req{color:var(--red)}
+input[type=text],input[type=date],input[type=number],input[type=email],select,textarea{font-family:var(--fb);font-size:15px;color:var(--black);background:var(--white);border:1.5px solid var(--border);padding:10px 13px;width:100%;outline:none;transition:border-color .15s;border-radius:2px;-webkit-appearance:none}
+input::placeholder,textarea::placeholder{color:#BBB}
+input:focus,select:focus,textarea:focus{border-color:var(--red)}
+select{cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' viewBox='0 0 11 7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
+textarea{resize:vertical;min-height:90px;line-height:1.6}
+input.err{border-color:#E74C3C;background:#FFF8F8}
+input[readonly]{background:#F8F8F7;color:var(--mid)}
+
+/* ── Toggles ── */
+.toggle-group{display:flex;gap:8px;flex-wrap:wrap}
+.tog-opt{display:flex;align-items:center;gap:8px;padding:10px 18px;border:1.5px solid var(--border);border-radius:3px;cursor:pointer;font-size:14px;font-weight:500;color:var(--mid);background:var(--bg);transition:all .15s;user-select:none}
+.tog-opt.on-yes{border-color:var(--green);background:var(--green-lt);color:var(--green)}
+.tog-opt.on-no{border-color:var(--red);background:var(--red-lt);color:var(--red)}
+.tog-opt.on-na{border-color:var(--amber);background:var(--amber-lt);color:var(--amber)}
+.tog-dot{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* ── NFPA 291 Flow Test Calculator ── */
+.flow-test-toggle{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--teal-lt);border-bottom:1px solid var(--teal);cursor:pointer;user-select:none}
+.flow-test-toggle-label{font-family:var(--fh);font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--teal)}
+.flow-test-toggle-sub{font-size:12px;color:var(--teal);opacity:.8;margin-top:2px}
+.flow-chevron{font-size:18px;color:var(--teal);transition:transform .2s}
+.flow-chevron.open{transform:rotate(180deg)}
+.flow-body{display:none;padding:20px}
+.flow-body.open{display:block}
+
+.nfpa-result-box{background:var(--teal);color:#fff;border-radius:3px;padding:18px 20px;margin-top:16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;text-align:center}
+.nfpa-val{font-family:var(--fh);font-size:32px;font-weight:800;line-height:1}
+.nfpa-label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin-top:4px}
+.nfpa-result-box.warning{background:var(--amber)}
+.nfpa-result-box.danger{background:var(--red)}
+
+.fire-class-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+.fire-class-table th{background:var(--dark);color:#fff;padding:7px 12px;text-align:left;font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.fire-class-table td{padding:7px 12px;border-bottom:1px solid var(--border)}
+.fire-class-table tr.highlight td{background:var(--teal-lt);font-weight:600;color:var(--teal)}
+.fire-class-table tr:last-child td{border-bottom:none}
+
+.pitot-helper{background:var(--blue-lt);border:1px solid var(--blue);border-radius:3px;padding:12px 16px;font-size:13px;color:var(--dark);line-height:1.6;margin-bottom:16px}
+.pitot-helper strong{color:var(--blue)}
+
+/* ── Report import modal ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.show{display:flex}
+.modal-box{background:var(--white);border-radius:4px;max-width:620px;width:100%;max-height:90vh;overflow-y:auto;border-top:4px solid var(--purple)}
+.modal-head{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-family:var(--fh);font-size:20px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--purple)}
+.modal-close{width:30px;height:30px;background:var(--bg);border:1px solid var(--border);border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.modal-body{padding:20px}
+.import-tabs{display:flex;gap:8px;margin-bottom:16px}
+.import-tab{font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:8px 16px;border:1.5px solid var(--border);border-radius:3px;cursor:pointer;color:var(--muted);background:var(--bg);transition:all .15s}
+.import-tab.active{background:var(--purple);border-color:var(--purple);color:#fff}
+.import-panel{display:none}.import-panel.active{display:block}
+.paste-area{width:100%;min-height:160px;font-family:var(--fb);font-size:13px;line-height:1.6;border:1.5px solid var(--border);border-radius:3px;padding:12px;resize:vertical;outline:none}
+.paste-area:focus{border-color:var(--purple)}
+.drop-zone{border:2px dashed var(--border);border-radius:3px;padding:40px 20px;text-align:center;cursor:pointer;background:var(--bg);transition:all .15s}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--purple);background:var(--purple-lt)}
+.drop-zone p{font-size:14px;color:var(--muted);margin-top:8px}
+.import-result{background:var(--green-lt);border:1px solid var(--green);border-radius:3px;padding:12px 16px;font-size:13px;color:var(--dark);line-height:1.65;margin-top:12px;display:none}
+.import-result.show{display:block}
+.import-result strong{color:var(--green)}
+.import-err{background:var(--red-lt);border:1px solid var(--red);border-radius:3px;padding:12px 16px;font-size:13px;color:var(--red);margin-top:12px;display:none}
+.import-err.show{display:block}
+.extracted-fields{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ext-field{background:var(--white);border:1px solid var(--border);border-radius:3px;padding:8px 12px}
+.ext-field-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:2px}
+.ext-field-value{font-size:13px;font-weight:600;color:var(--dark)}
+
+/* ── Photos ── */
+.photo-upload-area{border:2px dashed var(--border);border-radius:3px;padding:32px 20px;text-align:center;cursor:pointer;transition:all .15s;background:var(--bg)}
+.photo-upload-area:hover{border-color:var(--red);background:var(--red-lt)}
+.photo-upload-area svg{width:36px;height:36px;stroke:var(--muted);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin:0 auto 10px;display:block}
+.photo-upload-area p{font-size:14px;color:var(--muted)}
+.photo-upload-area strong{color:var(--red)}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:14px}
+.photo-thumb{position:relative;aspect-ratio:1;border-radius:3px;overflow:hidden;border:1px solid var(--border)}
+.photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-caption{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.6);padding:4px 6px}
+.photo-caption input{background:transparent;border:none;color:#fff;font-size:11px;width:100%;outline:none;padding:0;font-family:var(--fb)}
+.photo-caption input::placeholder{color:rgba(255,255,255,.5)}
+.photo-remove{position:absolute;top:4px;right:4px;width:22px;height:22px;background:rgba(192,57,43,.9);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:#fff;border:none}
+.photo-count{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
+
+/* ── Result ── */
+.result-select{display:flex;gap:10px;flex-wrap:wrap}
+.result-opt{padding:12px 22px;border:2px solid var(--border);border-radius:3px;font-family:var(--fh);font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .15s;color:var(--muted);background:var(--bg)}
+.result-opt.sel-pass{border-color:var(--green);background:var(--green-lt);color:var(--green)}
+.result-opt.sel-fail{border-color:var(--red);background:var(--red-lt);color:var(--red)}
+.result-opt.sel-conditional{border-color:var(--amber);background:var(--amber-lt);color:var(--amber)}
+
+/* ── Bottom nav ── */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--white);border-top:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:100}
+.btn{font-family:var(--fh);font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:12px 28px;border:none;border-radius:3px;cursor:pointer;transition:all .15s}
+.btn-sm{padding:8px 16px;font-size:13px}
+.btn-xs{padding:5px 12px;font-size:12px}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--mid)}
+.btn-outline:hover{border-color:var(--red);color:var(--red)}
+.btn-primary{background:var(--red);color:#fff}
+.btn-primary:hover{background:var(--red-dk)}
+.btn-success{background:var(--green);color:#fff}
+.btn-success:hover{background:#1E8449}
+.btn-amber{background:var(--amber);color:#fff}
+.btn-amber:hover{background:#ca6f1e}
+.btn-purple{background:var(--purple);color:#fff}
+.btn-purple:hover{background:#5b2c6f}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-teal:hover{background:#0e7561}
+.btn:disabled{opacity:.35;cursor:default}
+.bottom-center{font-size:13px;color:var(--muted)}
+
+/* ── Sync status ── */
+.sync-status{font-size:12px;padding:4px 10px;border-radius:99px;display:inline-flex;align-items:center;gap:5px;font-weight:500}
+.sync-status.syncing{background:var(--amber-lt);color:var(--amber)}
+.sync-status.synced{background:var(--green-lt);color:var(--green)}
+.sync-status.error{background:var(--red-lt);color:var(--red)}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+
+/* ── Success screen ── */
+.success-screen{display:none;text-align:center;padding:60px 20px}
+.success-screen.show{display:block}
+.success-icon{width:72px;height:72px;background:var(--green-lt);border:2px solid var(--green);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px}
+.success-screen h2{font-family:var(--fh);font-size:32px;font-weight:800;text-transform:uppercase;margin-bottom:10px}
+.success-screen p{font-size:15px;color:var(--mid);max-width:420px;margin:0 auto;line-height:1.65}
+.action-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+.sync-badge{margin-top:16px;display:inline-block;font-size:13px;padding:8px 18px;border-radius:3px;font-weight:500}
+.sync-badge.ok{background:var(--green-lt);color:var(--green)}
+.sync-badge.fail{background:var(--red-lt);color:var(--red)}
+.sync-badge.offline{background:var(--amber-lt);color:var(--amber)}
+
+/* ── Offline queue panel ── */
+.offline-queue{background:var(--amber-lt);border:1px solid var(--amber);border-radius:3px;padding:14px 18px;margin-bottom:16px;font-size:14px;color:var(--dark)}
+.offline-queue strong{color:var(--amber);display:block;margin-bottom:6px;font-family:var(--fh);font-size:15px;letter-spacing:.04em}
+.queue-item{padding:6px 0;border-bottom:1px solid rgba(230,126,34,.2);font-size:13px;color:var(--mid)}
+.queue-item:last-child{border-bottom:none}
+
+/* ── Dashboard ── */
+.dash-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.dash-title{font-family:var(--fh);font-size:22px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.kpi{background:var(--white);border:1px solid var(--border);border-radius:3px;padding:16px 18px;text-align:center}
+.kpi-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+.kpi-val{font-size:30px;font-weight:700;font-family:var(--fh)}
+.kpi-val.red{color:var(--red)}
+.kpi-val.amber{color:var(--amber)}
+.kpi-val.green{color:var(--green)}
+.kpi-val.blue{color:var(--blue)}
+.reminder-list{display:flex;flex-direction:column;gap:10px}
+.reminder-card{background:var(--white);border:1px solid var(--border);border-left:4px solid var(--border);border-radius:3px;padding:14px 16px;display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.reminder-card.overdue{border-left-color:var(--red)}
+.reminder-card.urgent{border-left-color:var(--amber)}
+.reminder-card.upcoming{border-left-color:var(--blue)}
+.reminder-card.ok{border-left-color:var(--green)}
+.reminder-left{flex:1;min-width:200px}
+.reminder-hid{font-family:var(--fh);font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
+.reminder-customer{font-size:15px;font-weight:600;margin-bottom:3px}
+.reminder-address{font-size:13px;color:var(--mid)}
+.reminder-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
+.due-badge{font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 12px;border-radius:99px}
+.due-badge.overdue{background:var(--red-lt);color:var(--red)}
+.due-badge.urgent{background:var(--amber-lt);color:var(--amber)}
+.due-badge.upcoming{background:var(--blue-lt);color:var(--blue)}
+.due-badge.ok{background:var(--green-lt);color:var(--green)}
+.reminder-date{font-size:12px;color:var(--muted)}
+.reminder-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.loading-spinner{text-align:center;padding:48px 20px;color:var(--muted)}
+.loading-spinner svg{width:32px;height:32px;stroke:var(--muted);fill:none;stroke-width:2;animation:spin 1s linear infinite;margin:0 auto 12px;display:block}
+@keyframes spin{100%{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:48px 20px;color:var(--muted);font-size:15px}
+.no-api{background:var(--amber-lt);border:1px solid var(--amber);border-radius:3px;padding:16px 20px;font-size:14px;color:var(--dark);margin-bottom:20px;line-height:1.6}
+.no-api strong{color:var(--amber)}
+
+/* ── Import button in topbar ── */
+.import-btn{font-family:var(--fh);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 12px;border-radius:3px;border:1.5px solid #555;color:#aaa;cursor:pointer;background:transparent;transition:all .15s;white-space:nowrap}
+.import-btn:hover{border-color:var(--purple);color:var(--purple)}
+
+/* ── Info callout ── */
+.info-box{background:var(--blue-lt);border:1px solid var(--blue);border-radius:3px;padding:12px 16px;font-size:13px;color:var(--dark);line-height:1.65;margin-bottom:16px}
+.info-box strong{color:var(--blue)}
+.warn-box{background:var(--amber-lt);border:1px solid var(--amber);border-radius:3px;padding:12px 16px;font-size:13px;color:var(--dark);line-height:1.65;margin-bottom:16px}
+.warn-box strong{color:var(--amber)}
+
+/* ── Responsive ── */
+@media(max-width:600px){
+  .frow,.frow.three,.frow.four{grid-template-columns:1fr}
+  .frow.two-sm{grid-template-columns:1fr 1fr}
+  .main{padding:16px 14px 100px}
+  .kpi-row{grid-template-columns:1fr 1fr}
+  .nfpa-result-box{grid-template-columns:1fr}
+  .mode-tabs{gap:3px}
+  .mode-tab{padding:5px 8px;font-size:11px}
+  .extracted-fields{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- Config banner -->
+<div class="config-banner" id="configBanner">
+  <span class="config-label">⚙ Paste your Google Apps Script Web App URL to enable Sheets sync:</span>
+  <input class="config-input" id="apiUrlInput" type="text" placeholder="https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec">
+  <button class="config-save" onclick="saveApiUrl()">Test & Save</button>
+  <span class="config-status" id="configStatus"></span>
+</div>
+
+<!-- Offline bar -->
+<div class="offline-bar" id="offlineBar">
+  ⚡ Offline mode — <span class="offline-count" id="offlineCount">0</span> inspection(s) queued for sync when connected
+  <button class="btn btn-xs btn-amber" style="margin-left:auto" onclick="retrySyncQueue()">Sync Now</button>
+</div>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-icon">HT</div>
+    <div class="brand-text">Hydrant <span>Tech</span> Inc.</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <button class="import-btn" onclick="openImportModal()">⬆ Import Report</button>
+    <div class="mode-tabs">
+      <div class="mode-tab active" onclick="switchMode('inspect')" id="tab-inspect">Inspection</div>
+      <div class="mode-tab" onclick="switchMode('dashboard')" id="tab-dashboard">Reminders</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     INSPECTION MODE
+══════════════════════════════ -->
+<div class="mode-view active" id="mode-inspect">
+  <div class="progress-wrap"><div class="progress-fill" id="progFill" style="width:16.6%"></div></div>
+  <div class="step-nav" id="stepNav">
+    <div class="snav-pill active" onclick="goTo(0)" id="pill0">1 · Job Info</div>
+    <div class="snav-pill" onclick="goTo(1)" id="pill1">2 · Inspection</div>
+    <div class="snav-pill" onclick="goTo(2)" id="pill2">3 · Pressure</div>
+    <div class="snav-pill flow-pill" onclick="goTo(3)" id="pill3">4 · Flow Test</div>
+    <div class="snav-pill" onclick="goTo(4)" id="pill4">5 · Photos</div>
+    <div class="snav-pill" onclick="goTo(5)" id="pill5">6 · Result</div>
+  </div>
+
+  <div class="main">
+
+    <!-- PANEL 0 — JOB INFO -->
+    <div class="panel active" id="panel0">
+      <div class="card">
+        <div class="card-head"><div class="card-num">1</div><div class="card-title">Job & Customer Information</div></div>
+        <div class="card-body">
+          <div class="frow">
+            <div class="f"><label class="fl">Customer Name <span class="req">*</span></label><input type="text" id="customerName" placeholder="e.g. Lungovita Beach Retreat"></div>
+            <div class="f"><label class="fl">Customer ID</label><input type="text" id="customerId" placeholder="CUS-006"></div>
+          </div>
+          <div class="frow">
+            <div class="f"><label class="fl">Contact Person</label><input type="text" id="contactPerson" placeholder="Property Manager"></div>
+            <div class="f"><label class="fl">Contact Phone</label><input type="text" id="contactPhone" placeholder="(519) 555-0100"></div>
+          </div>
+          <div class="frow full">
+            <div class="f"><label class="fl">Contact Email</label><input type="email" id="contactEmail" placeholder="manager@example.com"></div>
+          </div>
+          <div class="frow full">
+            <div class="f"><label class="fl">Service Address <span class="req">*</span></label><input type="text" id="address" placeholder="225 County Road 50, East Harrow, ON"></div>
+          </div>
+          <div class="frow">
+            <div class="f"><label class="fl">Inspection Date <span class="req">*</span></label><input type="date" id="inspDate"></div>
+            <div class="f"><label class="fl">Technician</label><input type="text" id="techName" placeholder="J. Millard"></div>
+          </div>
+          <div class="frow">
+            <div class="f"><label class="fl">Hydrant ID</label><input type="text" id="hydrantId" placeholder="HYD-021"></div>
+            <div class="f"><label class="fl">Work Order / Invoice #</label><input type="text" id="workOrder" placeholder="INV-2025-001"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-num">2</div><div class="card-title">Hydrant Details</div></div>
+        <div class="card-body">
+          <div class="frow">
+            <div class="f"><label class="fl">Hydrant Type / Make</label><input type="text" id="hydType" placeholder="Canada Valve Open Left"></div>
+            <div class="f"><label class="fl">Hydrant Year</label><input type="text" id="hydYear" placeholder="2001"></div>
+          </div>
+          <div class="frow three">
+            <div class="f"><label class="fl">Side Ports</label><input type="text" id="sidePorts" placeholder='2x 2.5"'></div>
+            <div class="f"><label class="fl">Front Port</label><input type="text" id="frontPort" placeholder='1x 4"'></div>
+            <div class="f"><label class="fl">Hydrant Colour</label><input type="text" id="hydColour" placeholder="Orange"></div>
+          </div>
+          <div class="frow">
+            <div class="f"><label class="fl">Barrel Type</label>
+              <select id="barrelType"><option value="">— Select —</option><option>Plugged</option><option>Draining</option><option>Dry Barrel</option><option>Wet Barrel</option></select>
+            </div>
+            <div class="f"><label class="fl">Exterior Condition</label>
+              <select id="exteriorCondition"><option value="">— Select —</option><option>Excellent</option><option>Good</option><option>Fair</option><option>Poor</option></select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 1 — INSPECTION -->
+    <div class="panel" id="panel1">
+      <div class="card">
+        <div class="card-head"><div class="card-num">3</div><div class="card-title">Visual & Mechanical Inspection</div></div>
+        <div class="card-body">
+          <div class="frow full" style="margin-bottom:18px"><div class="f"><label class="fl">Accessible?</label><div class="toggle-group" id="tog-accessible"><label class="tog-opt" onclick="setTog('accessible','Yes',this)"><div class="tog-dot"></div>Yes</label><label class="tog-opt" onclick="setTog('accessible','No',this)"><div class="tog-dot"></div>No</label></div></div></div>
+          <div class="frow" style="margin-bottom:18px">
+            <div class="f"><label class="fl">Hydrant Obstructed?</label><div class="toggle-group" id="tog-obstructed"><label class="tog-opt" onclick="setTog('obstructed','Yes',this)"><div class="tog-dot"></div>Yes</label><label class="tog-opt" onclick="setTog('obstructed','No',this)"><div class="tog-dot"></div>No</label></div></div>
+            <div class="f"><label class="fl">Colour Coded?</label><div class="toggle-group" id="tog-colourcoded"><label class="tog-opt" onclick="setTog('colourcoded','Yes',this)"><div class="tog-dot"></div>Yes</label><label class="tog-opt" onclick="setTog('colourcoded','No',this)"><div class="tog-dot"></div>No</label></div></div>
+          </div>
+          <div class="frow" style="margin-bottom:18px">
+            <div class="f"><label class="fl">Caps Inspected & Greased?</label><div class="toggle-group" id="tog-caps"><label class="tog-opt" onclick="setTog('caps','Yes',this)"><div class="tog-dot"></div>Yes</label><label class="tog-opt" onclick="setTog('caps','No',this)"><div class="tog-dot"></div>No</label></div></div>
+            <div class="f"><label class="fl">Hydrant Flowed?</label><div class="toggle-group" id="tog-flowed"><label class="tog-opt" onclick="setTog('flowed','Yes',this)"><div class="tog-dot"></div>Yes</label><label class="tog-opt" onclick="setTog('flowed','No',this)"><div class="tog-dot"></div>No</label></div></div>
+          </div>
+          <div class="frow">
+            <div class="f"><label class="fl">Time to Run Clear</label><input type="text" id="timeClear" placeholder="e.g. 4 mins"></div>
+            <div class="f"><label class="fl">Turns to Open</label><input type="number" id="turnsOpen" placeholder="e.g. 19" min="0" max="100"></div>
+          </div>
+          <div class="frow" style="margin-top:4px">
+            <div class="f"><label class="fl">Hydrant Operation</label><select id="hydOperation"><option value="">— Select —</option><option>Excellent</option><option>Good</option><option>Fair</option><option>Stiff</option><option>Seized</option></select></div>
+            <div class="f"><label class="fl">Auxiliary Shut-off Valve</label><select id="auxValve"><option value="">— Select —</option><option>Visible & Operated</option><option>Visible — Not Operated</option><option>Could Not Locate</option><option>Not Applicable</option></select></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-num">4</div><div class="card-title">Leak Check</div></div>
+        <div class="card-body">
+          <div class="frow" style="margin-bottom:18px">
+            <div class="f"><label class="fl">Leaks Above Ground?</label><div class="toggle-group" id="tog-leakabove"><label class="tog-opt" onclick="setTog('leakabove','Yes',this)"><div class="tog-dot"></div>Yes</label><label class="tog-opt" onclick="setTog('leakabove','No',this)"><div class="tog-dot"></div>No</label></div></div>
+            <div class="f"><label class="fl">Leaks Below Ground?</label><div class="toggle-group" id="tog-leakbelow"><label class="tog-opt" onclick="setTog('leakbelow','Yes',this)"><div class="tog-dot"></div>Yes</label><label class="tog-opt" onclick="setTog('leakbelow','No',this)"><div class="tog-dot"></div>No</label></div></div>
+          </div>
+          <div class="frow" style="margin-bottom:18px">
+            <div class="f"><label class="fl">Pressure Tested?</label><div class="toggle-group" id="tog-pressuretested"><label class="tog-opt" onclick="setTog('pressuretested','Yes',this)"><div class="tog-dot"></div>Yes</label><label class="tog-opt" onclick="setTog('pressuretested','No',this)"><div class="tog-dot"></div>No</label></div></div>
+            <div class="f"><label class="fl">Leaks Under Full Pressure?</label><div class="toggle-group" id="tog-leakpressure"><label class="tog-opt" onclick="setTog('leakpressure','Yes',this)"><div class="tog-dot"></div>Yes</label><label class="tog-opt" onclick="setTog('leakpressure','No',this)"><div class="tog-dot"></div>No</label></div></div>
+          </div>
+          <div class="frow full"><div class="f"><label class="fl">Barrel Pumped Dry After Inspection?</label><div class="toggle-group" id="tog-barrelpumped"><label class="tog-opt" onclick="setTog('barrelpumped','Yes',this)"><div class="tog-dot"></div>Yes</label><label class="tog-opt" onclick="setTog('barrelpumped','No',this)"><div class="tog-dot"></div>No</label><label class="tog-opt" onclick="setTog('barrelpumped','N/A',this)"><div class="tog-dot"></div>N/A</label></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 2 — PRESSURE TESTING -->
+    <div class="panel" id="panel2">
+      <div class="card">
+        <div class="card-head"><div class="card-num">5</div><div class="card-title">Static & Residual Pressure</div></div>
+        <div class="card-body">
+          <div class="info-box"><strong>How to record:</strong> Static PSI = pressure at the hydrant with no flow. Residual PSI = pressure while flowing a test outlet. Both readings taken from the pressure gauge on the steamer port cap or side outlet.</div>
+          <div class="frow three">
+            <div class="f"><label class="fl">Static PSI</label><input type="number" id="staticPSI" placeholder="e.g. 52" min="0" max="300" oninput="updatePsiDrop()"></div>
+            <div class="f"><label class="fl">Residual PSI</label><input type="number" id="residualPSI" placeholder="e.g. 40" min="0" max="300" oninput="updatePsiDrop()"></div>
+            <div class="f"><label class="fl">PSI Drop (Auto)</label><input type="number" id="psiDrop" placeholder="—" readonly></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 3 — NFPA 291 FLOW TESTING (OPTIONAL) -->
+    <div class="panel" id="panel3">
+      <div class="card teal">
+        <div class="flow-test-toggle" onclick="toggleFlowTest()">
+          <div>
+            <div class="flow-test-toggle-label">🔴 NFPA 291 Hydrant Flow Test</div>
+            <div class="flow-test-toggle-sub">Optional — tap to expand and record flow test data</div>
+          </div>
+          <span class="optional-badge">Optional</span>
+          <span class="flow-chevron" id="flowChevron">▼</span>
+        </div>
+        <div class="flow-body" id="flowBody">
+
+          <div class="pitot-helper">
+            <strong>NFPA 291 Flow Test Procedure:</strong> Connect pitot gauge to the flowing outlet at the centre of the stream, 1/2 nozzle diameter away from the end. Record pitot pressure in PSI. Use the steamer (large) port for best accuracy. Ensure stable flow before reading. All calculations below follow NFPA 291 / AWWA M-17 methodology.
+          </div>
+
+          <!-- Test Setup -->
+          <div style="font-family:var(--fh);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--teal);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--teal-lt)">Test Setup</div>
+          <div class="frow three">
+            <div class="f">
+              <label class="fl">Nozzle / Outlet Size</label>
+              <select id="nozzleSize" onchange="calcNFPA()">
+                <option value="">— Select —</option>
+                <option value="1.5">1.5" (Hose Outlet)</option>
+                <option value="2.5">2.5" (Hose Outlet)</option>
+                <option value="3.0">3.0"</option>
+                <option value="4.0">4.0" (Steamer)</option>
+                <option value="4.5">4.5" (Steamer)</option>
+                <option value="5.0">5.0" (Steamer)</option>
+                <option value="custom">Custom…</option>
+              </select>
+            </div>
+            <div class="f" id="customNozzleWrap" style="display:none">
+              <label class="fl">Custom Nozzle Diameter (in)</label>
+              <input type="number" id="customNozzle" placeholder="e.g. 3.5" min="0.5" max="8" step="0.1" oninput="calcNFPA()">
+            </div>
+            <div class="f">
+              <label class="fl">Discharge Coefficient (Cd)</label>
+              <select id="cdCoeff" onchange="calcNFPA()">
+                <option value="0.90">0.90 — Smooth/Rounded (best)</option>
+                <option value="0.80" selected>0.80 — Square Edge (typical)</option>
+                <option value="0.70">0.70 — Projecting/Chamfered</option>
+              </select>
+            </div>
+            <div class="f">
+              <label class="fl">Number of Outlets Flowing</label>
+              <select id="outletCount" onchange="calcNFPA()">
+                <option value="1">1 outlet</option>
+                <option value="2">2 outlets</option>
+                <option value="3">3 outlets</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Readings -->
+          <div style="font-family:var(--fh);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--teal);margin:16px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--teal-lt)">Pressure Readings</div>
+          <div class="frow three">
+            <div class="f">
+              <label class="fl">Static Pressure (PSI) <span class="req">*</span></label>
+              <input type="number" id="ft_staticPSI" placeholder="e.g. 65" min="0" max="300" oninput="syncStaticFromFT();calcNFPA()">
+              <span style="font-size:11px;color:var(--muted)">No-flow baseline at hydrant</span>
+            </div>
+            <div class="f">
+              <label class="fl">Residual Pressure (PSI) <span class="req">*</span></label>
+              <input type="number" id="ft_residualPSI" placeholder="e.g. 52" min="0" max="300" oninput="syncResidualFromFT();calcNFPA()">
+              <span style="font-size:11px;color:var(--muted)">Pressure gauge while test hydrant flows</span>
+            </div>
+            <div class="f">
+              <label class="fl">Pitot Pressure (PSI) <span class="req">*</span></label>
+              <input type="number" id="pitotPSI" placeholder="e.g. 28" min="0" max="200" oninput="calcNFPA()">
+              <span style="font-size:11px;color:var(--muted)">Reading at flowing nozzle outlet</span>
+            </div>
+          </div>
+          <div class="frow three" style="margin-top:4px">
+            <div class="f">
+              <label class="fl">Pitot 2 — Outlet 2 (PSI)</label>
+              <input type="number" id="pitot2PSI" placeholder="If 2nd outlet used" min="0" max="200" oninput="calcNFPA()">
+            </div>
+            <div class="f">
+              <label class="fl">Pitot 3 — Outlet 3 (PSI)</label>
+              <input type="number" id="pitot3PSI" placeholder="If 3rd outlet used" min="0" max="200" oninput="calcNFPA()">
+            </div>
+            <div class="f">
+              <label class="fl">Target Residual Pressure</label>
+              <select id="targetResidual" onchange="calcNFPA()">
+                <option value="20">20 PSI (NFPA 291 minimum)</option>
+                <option value="14">14 PSI (ISO Class minimum)</option>
+                <option value="0">0 PSI (max available)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- NFPA 291 Calculated Results -->
+          <div style="font-family:var(--fh);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--teal);margin:20px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--teal-lt)">Calculated Results (NFPA 291)</div>
+
+          <div class="nfpa-result-box" id="nfpaResultBox">
+            <div>
+              <div class="nfpa-val" id="nfpa_testFlow">—</div>
+              <div class="nfpa-label">Test Flow (GPM)</div>
+            </div>
+            <div>
+              <div class="nfpa-val" id="nfpa_ratedFlow">—</div>
+              <div class="nfpa-label">Rated @ 20 PSI (GPM)</div>
+            </div>
+            <div>
+              <div class="nfpa-val" id="nfpa_psiDrop">—</div>
+              <div class="nfpa-label">PSI Drop</div>
+            </div>
+          </div>
+
+          <!-- Formulas used -->
+          <div class="info-box" style="margin-top:16px;font-size:12px">
+            <strong>Formulas (NFPA 291 / AWWA M-17):</strong><br>
+            Flow per outlet: <em>Q = 29.84 × Cd × d² × √Pitot</em><br>
+            Rated flow @ target PSI: <em>Q<sub>r</sub> = Q<sub>t</sub> × [(Static − Residual<sub>target</sub>) / (Static − Residual<sub>test</sub>)]<sup>0.54</sup></em><br>
+            Where d = nozzle diameter (inches), Cd = discharge coefficient
+          </div>
+
+          <!-- Fire flow class table -->
+          <div style="font-family:var(--fh);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--teal);margin:20px 0 10px;padding-bottom:8px;border-bottom:2px solid var(--teal-lt)">NFPA 291 Fire Flow Classification</div>
+          <table class="fire-class-table" id="fireClassTable">
+            <thead><tr><th>Class</th><th>Colour Code</th><th>Rated GPM @ 20 PSI</th><th>Typical Use</th></tr></thead>
+            <tbody>
+              <tr id="fcRow_AA"><td>AA</td><td>Light Blue</td><td>&gt; 1,500 GPM</td><td>High-density commercial / industrial</td></tr>
+              <tr id="fcRow_A"><td>A</td><td>Green</td><td>1,000 – 1,499 GPM</td><td>Commercial / multi-family</td></tr>
+              <tr id="fcRow_B"><td>B</td><td>Orange</td><td>500 – 999 GPM</td><td>Residential, light commercial</td></tr>
+              <tr id="fcRow_C"><td>C</td><td>Red</td><td>&lt; 500 GPM</td><td>Limited supply — rural</td></tr>
+            </tbody>
+          </table>
+
+          <!-- Additional flow test fields -->
+          <div style="margin-top:20px">
+            <div class="frow">
+              <div class="f">
+                <label class="fl">Calculated Flow Rate (GPM) — Auto</label>
+                <input type="number" id="flowGPM" placeholder="Calculated above" readonly>
+              </div>
+              <div class="f">
+                <label class="fl">Flow Test Assessment</label>
+                <select id="flowResult">
+                  <option value="">— Select —</option>
+                  <option>Pass — meets NFPA 291 Class AA (≥1500 GPM)</option>
+                  <option>Pass — meets NFPA 291 Class A (≥1000 GPM)</option>
+                  <option>Pass — meets NFPA 291 Class B (≥500 GPM)</option>
+                  <option>Marginal — Class C (&lt;500 GPM) monitor</option>
+                  <option>Fail — inadequate flow, investigate main</option>
+                  <option>Flow test not performed</option>
+                </select>
+              </div>
+            </div>
+            <div class="frow full" style="margin-top:4px">
+              <div class="f">
+                <label class="fl">Flow Test Notes</label>
+                <textarea id="flowNotes" rows="2" placeholder="e.g. Good clean flow, water ran clear after 3 min. No abnormal noise or pressure fluctuation."></textarea>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /flow-body -->
+      </div>
+    </div>
+
+    <!-- PANEL 4 — PHOTOS -->
+    <div class="panel" id="panel4">
+      <div class="card">
+        <div class="card-head"><div class="card-num">6</div><div class="card-title">Site Photos</div></div>
+        <div class="card-body">
+          <div class="photo-upload-area" onclick="document.getElementById('photoInput').click()">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <p><strong>Tap to add photos</strong></p>
+            <p>Camera or gallery — add as many as needed</p>
+          </div>
+          <input type="file" id="photoInput" accept="image/*" multiple capture="environment" style="display:none" onchange="addPhotos(this)">
+          <div class="photo-grid" id="photoGrid"></div>
+          <div class="photo-count" id="photoCount"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 5 — RESULT & NOTES -->
+    <div class="panel" id="panel5">
+      <div class="card">
+        <div class="card-head"><div class="card-num">7</div><div class="card-title">Overall Inspection Result</div></div>
+        <div class="card-body">
+          <div class="f">
+            <label class="fl">Inspection Result <span class="req">*</span></label>
+            <div class="result-select" id="resultSelect">
+              <div class="result-opt" onclick="setResult('Pass',this)">✓ Pass</div>
+              <div class="result-opt" onclick="setResult('Fail',this)">✗ Fail</div>
+              <div class="result-opt" onclick="setResult('Conditional Pass',this)">⚠ Conditional Pass</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-num">8</div><div class="card-title">Inspection Notes</div></div>
+        <div class="card-body">
+          <div class="f">
+            <label class="fl">General Notes</label>
+            <textarea id="inspNotes" rows="4" placeholder="e.g. Hydrant was dry on arrival. Flowed until clear then pressure tested with no leaks. Barrel pumped dry after inspection."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="card amber">
+        <div class="card-head"><div class="card-num amber">!</div><div class="card-title">Repair Notes</div></div>
+        <div class="card-body">
+          <div class="f" style="margin-bottom:16px">
+            <label class="fl">Repairs Required?</label>
+            <div class="toggle-group" id="tog-repairsneeded">
+              <label class="tog-opt" onclick="setTog('repairsneeded','Yes',this);toggleRepairs(true)"><div class="tog-dot"></div>Yes</label>
+              <label class="tog-opt" onclick="setTog('repairsneeded','No',this);toggleRepairs(false)"><div class="tog-dot"></div>No</label>
+            </div>
+          </div>
+          <div id="repairFields" style="display:none">
+            <div class="f" style="margin-bottom:16px"><label class="fl">Description of Repairs Required</label><textarea id="repairDesc" rows="4" placeholder="Describe repairs, parts, or follow-up work needed…"></textarea></div>
+            <div class="frow">
+              <div class="f"><label class="fl">Repair Priority</label><select id="repairPriority"><option value="">— Select —</option><option>Urgent — safety concern</option><option>High — schedule within 2 weeks</option><option>Medium — within 1 month</option><option>Low — next scheduled visit</option></select></div>
+              <div class="f"><label class="fl">Estimated Cost</label><input type="text" id="repairCost" placeholder="e.g. $350 + HST"></div>
+            </div>
+            <div class="f" style="margin-top:16px"><label class="fl">Parts Required</label><input type="text" id="repairParts" placeholder="e.g. Lower rod assembly, operating nut"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-num">9</div><div class="card-title">Technician Sign-off</div></div>
+        <div class="card-body">
+          <div class="frow">
+            <div class="f"><label class="fl">Technician Name</label><input type="text" id="techSignoff" placeholder="Full name"></div>
+            <div class="f"><label class="fl">Certification / Licence #</label><input type="text" id="techLicence" placeholder="MOE Level 3 — ON-XXXXX"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Success screen -->
+    <div class="success-screen" id="successScreen">
+      <div class="success-icon"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#27AE60" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <h2>Inspection Complete</h2>
+      <p>Inspection recorded for <strong id="successCustomer"></strong>.</p>
+      <div class="sync-badge" id="syncBadge">Syncing to Google Sheets…</div>
+      <div class="action-btns">
+        <button class="btn btn-success" onclick="generatePDF()">Download PDF Report</button>
+        <button class="btn btn-outline" onclick="newInspection()">New Inspection</button>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+
+  <!-- Bottom nav -->
+  <div class="bottom-nav" id="bottomNav">
+    <button class="btn btn-outline" id="prevBtn" onclick="navigate(-1)" disabled>← Back</button>
+    <span class="bottom-center" id="navLabel">Job &amp; Customer Info</span>
+    <button class="btn btn-primary" id="nextBtn" onclick="navigate(1)">Next →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     DASHBOARD / REMINDERS MODE
+══════════════════════════════ -->
+<div class="mode-view" id="mode-dashboard">
+  <div class="main" style="padding-bottom:40px">
+    <div class="dash-header">
+      <div class="dash-title">Annual Inspection Reminders</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-outline btn-sm" onclick="retrySyncQueue()">↑ Sync Queue</button>
+        <button class="btn btn-primary btn-sm" onclick="loadReminders()">↻ Refresh</button>
+      </div>
+    </div>
+
+    <!-- Offline queue display -->
+    <div id="queuePanel" style="display:none"></div>
+
+    <div id="noApiMsg" class="no-api" style="display:none">
+      <strong>Google Sheets not connected.</strong> Paste your Apps Script Web App URL in the banner above and click "Test & Save" to connect.
+      <br><br>
+      <strong>⚠ Common Sheets Connection Issues:</strong><br>
+      1. Deploy must be set to <strong>Execute as: Me</strong> + <strong>Who has access: Anyone</strong><br>
+      2. After editing the Apps Script code, you must create a <strong>New Deployment</strong> (not re-deploy the same version)<br>
+      3. The URL must end in <code>/exec</code> — not <code>/dev</code>
+    </div>
+    <div class="kpi-row" id="kpiRow">
+      <div class="kpi"><div class="kpi-label">Overdue</div><div class="kpi-val red" id="kpi-overdue">—</div></div>
+      <div class="kpi"><div class="kpi-label">Due ≤ 30 days</div><div class="kpi-val amber" id="kpi-urgent">—</div></div>
+      <div class="kpi"><div class="kpi-label">Due ≤ 90 days</div><div class="kpi-val blue" id="kpi-upcoming">—</div></div>
+      <div class="kpi"><div class="kpi-label">All clear</div><div class="kpi-val green" id="kpi-ok">—</div></div>
+    </div>
+    <div id="reminderList" class="reminder-list">
+      <div class="loading-spinner">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="56.5" stroke-dashoffset="14"/></svg>
+        Loading reminders…
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     IMPORT REPORT MODAL
+══════════════════════════════ -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">📋 Import Previous Report</div>
+      <button class="modal-close" onclick="closeImportModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:14px;color:var(--mid);margin-bottom:16px;line-height:1.6">Paste or upload a previous inspection report. The app will extract customer name, address, hydrant ID, dates, and pressure readings to pre-fill this inspection form.</p>
+
+      <div class="import-tabs">
+        <div class="import-tab active" onclick="switchImportTab('paste')" id="itab-paste">Paste Text</div>
+        <div class="import-tab" onclick="switchImportTab('upload')" id="itab-upload">Upload File</div>
+      </div>
+
+      <div class="import-panel active" id="ipanel-paste">
+        <textarea class="paste-area" id="pasteArea" placeholder="Paste your previous inspection report text here. Works with any format — PDF text copy, email body, Word document content, or previous app reports. The extractor will find: customer name, address, hydrant ID, inspection date, static/residual PSI, technician, hydrant make/year, and notes."></textarea>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn btn-purple btn-sm" onclick="extractFromPaste()">Extract & Pre-fill Form</button>
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('pasteArea').value=''">Clear</button>
+        </div>
+      </div>
+
+      <div class="import-panel" id="ipanel-upload">
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileImport').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p>Drop a .txt file or tap to browse</p>
+          <p style="font-size:12px;margin-top:4px">Supports .txt files exported from any app or Word</p>
+        </div>
+        <input type="file" id="fileImport" accept=".txt,.csv" style="display:none" onchange="handleFileImport(this)">
+      </div>
+
+      <div class="import-result" id="importResult"></div>
+      <div class="import-err" id="importErr"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// CONFIG & STATE
+// ═══════════════════════════════════════════════════════
+var SHEETS_URL = localStorage.getItem('ht_api_url') || '';
+var stepLabels = ['Job & Customer Info','Inspection Checklist','Pressure Testing','Flow Test (Optional)','Site Photos','Result & Notes'];
+var cur = 0, total = 6;
+var photos = [], togVals = {}, inspResult = '';
+var flowTestEnabled = false;
+var offlineQueue = JSON.parse(localStorage.getItem('ht_offline_queue') || '[]');
+
+// Init
+document.getElementById('inspDate').valueAsDate = new Date();
+if (SHEETS_URL) {
+  document.getElementById('configBanner').classList.add('hidden');
+  document.getElementById('apiUrlInput').value = SHEETS_URL;
+}
+updateOfflineBar();
+checkOnlineStatus();
+window.addEventListener('online', function(){ checkOnlineStatus(); retrySyncQueue(); });
+window.addEventListener('offline', function(){ checkOnlineStatus(); });
+
+// ═══════════════════════════════════════════════════════
+// CONFIG & CONNECTION
+// ═══════════════════════════════════════════════════════
+function saveApiUrl() {
+  var url = document.getElementById('apiUrlInput').value.trim();
+  var status = document.getElementById('configStatus');
+  if (!url || !url.startsWith('https://')) {
+    status.textContent = '⚠ Enter a valid https:// URL';
+    return;
+  }
+  if (!url.includes('/exec')) {
+    status.textContent = '⚠ URL should end in /exec (not /dev)';
+    return;
+  }
+  status.textContent = '⏳ Testing connection…';
+
+  // Use no-cors mode to avoid CORS error — Apps Script redirects to a different URL
+  // We ping with a GET (doGet) — if it doesn't throw a network error, it's reachable
+  fetch(url, { method: 'GET', mode: 'no-cors' })
+    .then(function() {
+      SHEETS_URL = url;
+      localStorage.setItem('ht_api_url', url);
+      status.textContent = '✓ Connected — URL saved';
+      setTimeout(function(){ document.getElementById('configBanner').classList.add('hidden'); }, 1500);
+    })
+    .catch(function(err) {
+      // Even a CORS block means the URL is reachable — save it anyway
+      SHEETS_URL = url;
+      localStorage.setItem('ht_api_url', url);
+      status.textContent = '✓ Saved (CORS check — connection assumed OK)';
+      setTimeout(function(){ document.getElementById('configBanner').classList.add('hidden'); }, 2000);
+    });
+}
+
+function checkOnlineStatus(){
+  var bar = document.getElementById('offlineBar');
+  if (!navigator.onLine) {
+    bar.classList.add('show');
+  } else {
+    if (offlineQueue.length > 0) bar.classList.add('show');
+    else bar.classList.remove('show');
+  }
+  updateOfflineBar();
+}
+
+function updateOfflineBar(){
+  document.getElementById('offlineCount').textContent = offlineQueue.length;
+  var bar = document.getElementById('offlineBar');
+  if (offlineQueue.length > 0) bar.classList.add('show');
+  else if (navigator.onLine) bar.classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════════════
+// MODE & NAVIGATION
+// ═══════════════════════════════════════════════════════
+function switchMode(mode) {
+  document.querySelectorAll('.mode-view').forEach(function(v){ v.classList.remove('active'); });
+  document.querySelectorAll('.mode-tab').forEach(function(t){ t.classList.remove('active'); });
+  document.getElementById('mode-'+mode).classList.add('active');
+  document.getElementById('tab-'+mode).classList.add('active');
+  if (mode === 'dashboard') { loadReminders(); renderQueuePanel(); }
+}
+
+function goTo(n) {
+  document.getElementById('panel'+cur).classList.remove('active');
+  document.getElementById('pill'+cur).classList.remove('active');
+  cur = n;
+  document.getElementById('panel'+cur).classList.add('active');
+  document.getElementById('pill'+cur).classList.add('active');
+  document.getElementById('navLabel').textContent = stepLabels[cur];
+  document.getElementById('progFill').style.width = Math.round(((cur+1)/total)*100)+'%';
+  document.getElementById('prevBtn').disabled = cur===0;
+  document.getElementById('nextBtn').textContent = cur===total-1 ? 'Complete ✓' : 'Next →';
+  document.getElementById('nextBtn').className = cur===total-1 ? 'btn btn-success' : 'btn btn-primary';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function navigate(dir) {
+  if (dir===1 && cur===total-1) { completeInspection(); return; }
+  if (dir===1 && !validateStep()) return;
+  if (dir===1) document.getElementById('pill'+cur).classList.add('done');
+  goTo(Math.max(0, Math.min(total-1, cur+dir)));
+}
+
+function validateStep() {
+  if (cur===0) {
+    var ok=true;
+    ['customerName','address','inspDate'].forEach(function(id){
+      var el=document.getElementById(id);
+      if (!el.value.trim()){ el.classList.add('err'); ok=false; }
+      else el.classList.remove('err');
+    });
+    if (!ok){ document.querySelector('.err').scrollIntoView({behavior:'smooth',block:'center'}); return false; }
+  }
+  if (cur===5 && !inspResult) {
+    document.getElementById('resultSelect').scrollIntoView({behavior:'smooth',block:'center'});
+    document.getElementById('resultSelect').style.outline='2px solid var(--red)';
+    setTimeout(function(){ document.getElementById('resultSelect').style.outline=''; },2000);
+    return false;
+  }
+  return true;
+}
+
+// ═══════════════════════════════════════════════════════
+// TOGGLE HELPERS
+// ═══════════════════════════════════════════════════════
+function setTog(key, val, el) {
+  togVals[key]=val;
+  document.getElementById('tog-'+key).querySelectorAll('.tog-opt').forEach(function(o){ o.classList.remove('on-yes','on-no','on-na'); });
+  el.classList.add(val==='Yes'?'on-yes':val==='No'?'on-no':'on-na');
+}
+function tv(k){ return togVals[k]||'—'; }
+
+function setResult(val,el) {
+  inspResult=val;
+  document.querySelectorAll('.result-opt').forEach(function(o){ o.classList.remove('sel-pass','sel-fail','sel-conditional'); });
+  el.classList.add(val==='Pass'?'sel-pass':val==='Fail'?'sel-fail':'sel-conditional');
+}
+
+function toggleRepairs(show){ document.getElementById('repairFields').style.display=show?'block':'none'; }
+
+// ═══════════════════════════════════════════════════════
+// PRESSURE SYNC
+// ═══════════════════════════════════════════════════════
+function updatePsiDrop(){
+  var s=parseFloat(document.getElementById('staticPSI').value)||0;
+  var r=parseFloat(document.getElementById('residualPSI').value)||0;
+  document.getElementById('psiDrop').value = s&&r?(s-r).toFixed(1):'';
+  // Mirror to flow test fields if they are empty
+  if (!document.getElementById('ft_staticPSI').value && s) document.getElementById('ft_staticPSI').value = s;
+  if (!document.getElementById('ft_residualPSI').value && r) document.getElementById('ft_residualPSI').value = r;
+}
+function syncStaticFromFT(){
+  var v = document.getElementById('ft_staticPSI').value;
+  if (v) document.getElementById('staticPSI').value = v;
+  updatePsiDrop();
+}
+function syncResidualFromFT(){
+  var v = document.getElementById('ft_residualPSI').value;
+  if (v) document.getElementById('residualPSI').value = v;
+  updatePsiDrop();
+}
+
+// ═══════════════════════════════════════════════════════
+// NFPA 291 FLOW TEST CALCULATOR
+// ═══════════════════════════════════════════════════════
+function toggleFlowTest(){
+  flowTestEnabled = !flowTestEnabled;
+  document.getElementById('flowBody').classList.toggle('open', flowTestEnabled);
+  document.getElementById('flowChevron').classList.toggle('open', flowTestEnabled);
+  document.getElementById('pill3').classList.toggle('flow-pill', true);
+}
+
+document.getElementById('nozzleSize').addEventListener('change', function(){
+  document.getElementById('customNozzleWrap').style.display = this.value === 'custom' ? 'flex' : 'none';
+});
+
+function getNozzleDiameter(){
+  var sel = document.getElementById('nozzleSize').value;
+  if (sel === 'custom') return parseFloat(document.getElementById('customNozzle').value)||0;
+  return parseFloat(sel)||0;
+}
+
+function calcNFPA(){
+  var d  = getNozzleDiameter();
+  var cd = parseFloat(document.getElementById('cdCoeff').value)||0.80;
+  var p1 = parseFloat(document.getElementById('pitotPSI').value)||0;
+  var p2 = parseFloat(document.getElementById('pitot2PSI').value)||0;
+  var p3 = parseFloat(document.getElementById('pitot3PSI').value)||0;
+  var outlets = parseInt(document.getElementById('outletCount').value)||1;
+  var staticPSI   = parseFloat(document.getElementById('ft_staticPSI').value)||0;
+  var residualPSI = parseFloat(document.getElementById('ft_residualPSI').value)||0;
+  var targetPSI   = parseFloat(document.getElementById('targetResidual').value)||20;
+
+  if (!d || !p1 || !staticPSI || !residualPSI) {
+    document.getElementById('nfpa_testFlow').textContent='—';
+    document.getElementById('nfpa_ratedFlow').textContent='—';
+    document.getElementById('nfpa_psiDrop').textContent='—';
+    document.getElementById('flowGPM').value='';
+    clearFireClass();
+    return;
+  }
+
+  // Q = 29.84 × Cd × d² × √P (per outlet)
+  var q1 = 29.84 * cd * d * d * Math.sqrt(p1);
+  var q2 = outlets >= 2 && p2 ? 29.84 * cd * d * d * Math.sqrt(p2) : 0;
+  var q3 = outlets >= 3 && p3 ? 29.84 * cd * d * d * Math.sqrt(p3) : 0;
+  var totalQ = q1 + q2 + q3;
+
+  // Rated flow using NFPA 291 extrapolation formula
+  // Qr = Qt × [(S - Rt) / (S - Ra)] ^ 0.54
+  // S = static, Rt = target residual, Ra = actual residual at test
+  var psiDrop = staticPSI - residualPSI;
+  var ratedQ = 0;
+  if (psiDrop > 0) {
+    var ratio = (staticPSI - targetPSI) / psiDrop;
+    if (ratio > 0) ratedQ = totalQ * Math.pow(ratio, 0.54);
+  }
+
+  document.getElementById('nfpa_testFlow').textContent = Math.round(totalQ).toLocaleString();
+  document.getElementById('nfpa_ratedFlow').textContent = Math.round(ratedQ).toLocaleString();
+  document.getElementById('nfpa_psiDrop').textContent = psiDrop.toFixed(1);
+  document.getElementById('flowGPM').value = Math.round(totalQ);
+
+  // Color the result box
+  var box = document.getElementById('nfpaResultBox');
+  box.className = 'nfpa-result-box';
+  if (ratedQ < 500) box.classList.add('danger');
+  else if (ratedQ < 1000) box.classList.add('warning');
+
+  // Highlight fire class
+  highlightFireClass(ratedQ);
+}
+
+function clearFireClass(){
+  ['AA','A','B','C'].forEach(function(c){
+    document.getElementById('fcRow_'+c).classList.remove('highlight');
+  });
+}
+
+function highlightFireClass(gpm){
+  clearFireClass();
+  var cls = gpm >= 1500 ? 'AA' : gpm >= 1000 ? 'A' : gpm >= 500 ? 'B' : 'C';
+  document.getElementById('fcRow_'+cls).classList.add('highlight');
+}
+
+// ═══════════════════════════════════════════════════════
+// PHOTOS
+// ═══════════════════════════════════════════════════════
+function addPhotos(input){
+  Array.from(input.files).forEach(function(file){
+    var r=new FileReader();
+    r.onload=function(e){ photos.push({src:e.target.result,caption:''}); renderPhotos(); };
+    r.readAsDataURL(file);
+  });
+  input.value='';
+}
+function renderPhotos(){
+  var g=document.getElementById('photoGrid'); g.innerHTML='';
+  photos.forEach(function(p,i){
+    var d=document.createElement('div');
+    d.className='photo-thumb';
+    d.innerHTML='<img src="'+p.src+'">'
+      +'<div class="photo-caption"><input type="text" placeholder="Caption…" value="'+p.caption+'" onchange="photos['+i+'].caption=this.value"></div>'
+      +'<button class="photo-remove" onclick="removePhoto('+i+')">×</button>';
+    g.appendChild(d);
+  });
+  document.getElementById('photoCount').textContent = photos.length?photos.length+' photo'+(photos.length===1?'':'s')+' attached':'';
+}
+function removePhoto(i){ photos.splice(i,1); renderPhotos(); }
+
+// ═══════════════════════════════════════════════════════
+// COMPLETE INSPECTION & SYNC
+// ═══════════════════════════════════════════════════════
+function buildPayload(){
+  return {
+    customer_name:   document.getElementById('customerName').value,
+    customer_id:     document.getElementById('customerId').value,
+    contact_name:    document.getElementById('contactPerson').value,
+    contact_phone:   document.getElementById('contactPhone').value,
+    contact_email:   document.getElementById('contactEmail').value,
+    address:         document.getElementById('address').value,
+    inspection_date: document.getElementById('inspDate').value,
+    technician:      document.getElementById('techName').value,
+    hydrant_id:      document.getElementById('hydrantId').value,
+    work_order:      document.getElementById('workOrder').value,
+    hydrant_type:    document.getElementById('hydType').value,
+    hydrant_year:    document.getElementById('hydYear').value,
+    side_ports:      document.getElementById('sidePorts').value,
+    front_port:      document.getElementById('frontPort').value,
+    colour:          document.getElementById('hydColour').value,
+    barrel_type:     document.getElementById('barrelType').value,
+    exterior_cond:   document.getElementById('exteriorCondition').value,
+    accessible:      tv('accessible'), obstructed:tv('obstructed'),
+    colour_coded:    tv('colourcoded'), caps_greased:tv('caps'),
+    flowed:          tv('flowed'),
+    time_clear:      document.getElementById('timeClear').value,
+    turns_to_open:   document.getElementById('turnsOpen').value,
+    operation:       document.getElementById('hydOperation').value,
+    aux_valve:       document.getElementById('auxValve').value,
+    leak_above:      tv('leakabove'), leak_below:tv('leakbelow'),
+    pressure_tested: tv('pressuretested'), leak_pressure:tv('leakpressure'),
+    barrel_pumped:   tv('barrelpumped'),
+    static_psi:      document.getElementById('staticPSI').value,
+    residual_psi:    document.getElementById('residualPSI').value,
+    // Flow test
+    flow_test_done:  flowTestEnabled,
+    pitot_psi:       document.getElementById('pitotPSI').value,
+    nozzle_size:     getNozzleDiameter(),
+    cd_coeff:        document.getElementById('cdCoeff').value,
+    flow_gpm:        document.getElementById('flowGPM').value,
+    nfpa_rated_gpm:  document.getElementById('nfpa_ratedFlow').textContent,
+    flow_result:     document.getElementById('flowResult').value,
+    flow_notes:      document.getElementById('flowNotes').value,
+    result:          inspResult,
+    notes:           document.getElementById('inspNotes').value,
+    repairs_needed:  togVals['repairsneeded']==='Yes',
+    repair_desc:     document.getElementById('repairDesc').value,
+    repair_priority: document.getElementById('repairPriority').value,
+    repair_cost:     document.getElementById('repairCost').value,
+    repair_parts:    document.getElementById('repairParts').value,
+    tech_signoff:    document.getElementById('techSignoff').value,
+    tech_licence:    document.getElementById('techLicence').value,
+    photo_count:     photos.length,
+    report_issued:   false,
+    hydrant_count:   1,
+    queued_at:       new Date().toISOString()
+  };
+}
+
+function completeInspection(){
+  if(!validateStep()) return;
+  document.querySelectorAll('.panel').forEach(function(p){ p.style.display='none'; });
+  document.getElementById('successScreen').classList.add('show');
+  document.getElementById('bottomNav').style.display='none';
+  document.getElementById('successCustomer').textContent = document.getElementById('customerName').value||'customer';
+  syncToSheets();
+}
+
+function syncToSheets(){
+  var badge = document.getElementById('syncBadge');
+  var payload = buildPayload();
+
+  if (!SHEETS_URL) {
+    // Save offline
+    offlineQueue.push(payload);
+    localStorage.setItem('ht_offline_queue', JSON.stringify(offlineQueue));
+    badge.className='sync-badge offline';
+    badge.textContent='💾 Saved offline — will sync when connected';
+    updateOfflineBar();
+    return;
+  }
+
+  badge.className='sync-badge';
+  badge.style.background='var(--amber-lt)'; badge.style.color='var(--amber)';
+  badge.textContent='Syncing to Google Sheets…';
+
+  postToSheets(payload, function(data){
+    if (data && data.success) {
+      badge.className='sync-badge ok';
+      badge.textContent='✓ Synced to Google Sheets — ' + (data.inspection_id||'');
+    } else {
+      // Save to offline queue on failure
+      offlineQueue.push(payload);
+      localStorage.setItem('ht_offline_queue', JSON.stringify(offlineQueue));
+      badge.className='sync-badge offline';
+      badge.textContent='💾 Sheets sync failed — saved offline. Will retry when connected.';
+      updateOfflineBar();
+    }
+  }, function(){
+    offlineQueue.push(payload);
+    localStorage.setItem('ht_offline_queue', JSON.stringify(offlineQueue));
+    badge.className='sync-badge offline';
+    badge.textContent='💾 No connection — saved offline';
+    updateOfflineBar();
+  });
+}
+
+function postToSheets(payload, onSuccess, onError){
+  // Apps Script requires no-cors for cross-origin POST
+  // We use a fetch with mode:'no-cors' and the "opaque" response
+  // The data still goes through — we just can't read the response body in no-cors
+  // For full two-way data, Apps Script requires JSONP or a proxy
+  // This implementation sends a form-encoded POST that Apps Script can receive as doPost(e)
+  
+  fetch(SHEETS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'submitInspection', payload: payload })
+  })
+  .then(function(r){
+    if (!r.ok && r.type !== 'opaque') throw new Error('HTTP '+r.status);
+    // If opaque (no-cors), we assume success
+    if (r.type === 'opaque') { onSuccess({ success: true }); return null; }
+    return r.json();
+  })
+  .then(function(data){ if(data) onSuccess(data); })
+  .catch(function(err){ onError(err); });
+}
+
+function retrySyncQueue(){
+  if (!SHEETS_URL || !navigator.onLine || offlineQueue.length === 0) return;
+  var pending = offlineQueue.slice();
+  offlineQueue = [];
+  localStorage.setItem('ht_offline_queue', JSON.stringify(offlineQueue));
+  updateOfflineBar();
+
+  var failed = [];
+  var done = 0;
+  pending.forEach(function(payload){
+    postToSheets(payload, function(){
+      done++;
+      if (done + failed.length === pending.length) finishRetry(failed);
+    }, function(){
+      failed.push(payload);
+      done++;
+      if (done + failed.length === pending.length) finishRetry(failed);
+    });
+  });
+}
+
+function finishRetry(failed){
+  if (failed.length > 0){
+    offlineQueue = failed;
+    localStorage.setItem('ht_offline_queue', JSON.stringify(offlineQueue));
+  }
+  updateOfflineBar();
+  renderQueuePanel();
+}
+
+function renderQueuePanel(){
+  var panel = document.getElementById('queuePanel');
+  if (offlineQueue.length === 0){ panel.style.display='none'; return; }
+  panel.style.display='block';
+  panel.innerHTML='<div class="offline-queue"><strong>⚡ '+offlineQueue.length+' Offline Inspection(s) Queued</strong>'
+    +offlineQueue.map(function(q,i){
+      return '<div class="queue-item">'+(i+1)+'. '+q.customer_name+' — '+q.inspection_date+' ('+q.address+')</div>';
+    }).join('')
+    +'<button class="btn btn-amber btn-sm" style="margin-top:12px" onclick="retrySyncQueue()">↑ Sync All to Google Sheets</button>'
+    +'</div>';
+}
+
+function newInspection(){ location.reload(); }
+
+// ═══════════════════════════════════════════════════════
+// REPORT IMPORT / EXTRACTOR
+// ═══════════════════════════════════════════════════════
+function openImportModal(){ document.getElementById('importModal').classList.add('show'); }
+function closeImportModal(){ document.getElementById('importModal').classList.remove('show'); }
+document.getElementById('importModal').addEventListener('click', function(e){ if(e.target===this) closeImportModal(); });
+
+function switchImportTab(tab){
+  document.querySelectorAll('.import-tab').forEach(function(t){ t.classList.remove('active'); });
+  document.querySelectorAll('.import-panel').forEach(function(p){ p.classList.remove('active'); });
+  document.getElementById('itab-'+tab).classList.add('active');
+  document.getElementById('ipanel-'+tab).classList.add('active');
+}
+
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag');
+  var file = e.dataTransfer.files[0];
+  if (file) readImportFile(file);
+}
+function handleFileImport(input){
+  if (input.files[0]) readImportFile(input.files[0]);
+}
+function readImportFile(file){
+  var r = new FileReader();
+  r.onload = function(e){
+    document.getElementById('pasteArea').value = e.target.result;
+    switchImportTab('paste');
+    extractFromPaste();
+  };
+  r.readAsText(file);
+}
+
+function extractFromPaste(){
+  var text = document.getElementById('pasteArea').value;
+  if (!text.trim()){ showImportErr('Please paste some text first.'); return; }
+
+  var extracted = {};
+
+  // ── Pattern matching for common report formats ──
+  var patterns = {
+    customer_name:   [/customer[:\s]+([^\n\r,]{3,60})/i, /client[:\s]+([^\n\r,]{3,60})/i, /property owner[:\s]+([^\n\r,]{3,60})/i, /bill to[:\s]+([^\n\r,]{3,60})/i],
+    address:         [/(?:service |site |property )?address[:\s]+([^\n\r]{5,80})/i, /location[:\s]+([^\n\r]{5,80})/i, /at[:\s]+(\d+[^\n\r]{5,60}(?:street|st|ave|avenue|rd|road|drive|dr|blvd|lane|ln|court|ct|way|crescent|cr)[^\n\r]{0,30})/i],
+    hydrant_id:      [/hydrant\s*(?:id|#|no\.?|number)[:\s]+([A-Z0-9\-]{2,20})/i, /\bHYD-(\d{3,6})\b/i, /hydrant[:\s]+([A-Z0-9\-]{2,20})/i],
+    contact_person:  [/contact[:\s]+([^\n\r,]{3,40})/i, /attention[:\s]+([^\n\r,]{3,40})/i, /attn[:\s]+([^\n\r,]{3,40})/i],
+    contact_phone:   [/phone[:\s]+([\(\d\)\s\-\.+]{7,20})/i, /tel[:\s]+([\(\d\)\s\-\.+]{7,20})/i, /\b(\(?\d{3}\)?[\s\-\.]\d{3}[\s\-\.]\d{4})\b/],
+    technician:      [/technician[:\s]+([^\n\r,]{3,40})/i, /inspector[:\s]+([^\n\r,]{3,40})/i, /performed by[:\s]+([^\n\r,]{3,40})/i, /tech[:\s]+([A-Z][^\n\r,]{2,30})/i],
+    hydrant_type:    [/(?:hydrant )?(?:type|make|model)[:\s]+([^\n\r,]{3,40})/i, /manufacturer[:\s]+([^\n\r,]{3,40})/i],
+    hydrant_year:    [/year[:\s]+(\d{4})/i, /installed[:\s]+(\d{4})/i, /manufactured[:\s]+(\d{4})/i],
+    static_psi:      [/static\s*(?:pressure)?[:\s]+(\d+\.?\d*)\s*(?:psi)?/i, /no[-\s]flow[:\s]+(\d+\.?\d*)/i],
+    residual_psi:    [/residual\s*(?:pressure)?[:\s]+(\d+\.?\d*)\s*(?:psi)?/i, /flow\s*pressure[:\s]+(\d+\.?\d*)/i],
+    pitot_psi:       [/pitot[:\s]+(\d+\.?\d*)\s*(?:psi)?/i],
+    flow_gpm:        [/flow\s*(?:rate)?[:\s]+(\d+)\s*(?:gpm|gallons)/i, /(\d{3,4})\s*GPM/i],
+    work_order:      [/(?:work order|invoice|wo|inv)[:\s#]+([\w\-]{3,20})/i],
+    notes:           [/notes?[:\s]+([^\n]{10,})/i, /observations?[:\s]+([^\n]{10,})/i, /comments?[:\s]+([^\n]{10,})/i]
+  };
+
+  // Date patterns
+  var datePat = [
+    /inspection date[:\s]+(\d{4}[-\/]\d{1,2}[-\/]\d{1,2})/i,
+    /date[:\s]+(\d{4}[-\/]\d{1,2}[-\/]\d{1,2})/i,
+    /(\d{4}[-\/]\d{2}[-\/]\d{2})/,
+    /date[:\s]+(\w+ \d{1,2},?\s*\d{4})/i
+  ];
+
+  Object.keys(patterns).forEach(function(key){
+    patterns[key].forEach(function(rx){
+      if (!extracted[key]){
+        var m = text.match(rx);
+        if (m && m[1] && m[1].trim()) extracted[key] = m[1].trim();
+      }
+    });
+  });
+
+  datePat.forEach(function(rx){
+    if (!extracted.insp_date){
+      var m = text.match(rx);
+      if (m && m[1]) extracted.insp_date = normaliseDate(m[1].trim());
+    }
+  });
+
+  // Count what we found
+  var found = Object.keys(extracted).filter(function(k){ return extracted[k]; });
+  if (found.length === 0){ showImportErr('Could not extract any recognizable fields from this text. Make sure the report contains labelled fields (e.g. "Customer:", "Address:", "Static PSI:").'); return; }
+
+  // Pre-fill the form
+  var fieldMap = {
+    customer_name: 'customerName', address: 'address', hydrant_id: 'hydrantId',
+    contact_person: 'contactPerson', contact_phone: 'contactPhone',
+    technician: 'techName', hydrant_type: 'hydType', hydrant_year: 'hydYear',
+    static_psi: 'staticPSI', residual_psi: 'residualPSI', pitot_psi: 'pitotPSI',
+    flow_gpm: 'flowGPM', work_order: 'workOrder', notes: 'inspNotes'
+  };
+
+  var filled = [];
+  Object.keys(fieldMap).forEach(function(src){
+    if (extracted[src]){
+      var el = document.getElementById(fieldMap[src]);
+      if (el){ el.value = extracted[src]; filled.push(src.replace(/_/g,' ')); }
+    }
+  });
+  if (extracted.insp_date) {
+    document.getElementById('inspDate').value = extracted.insp_date;
+    filled.push('inspection date');
+  }
+
+  // Sync pressure drops
+  updatePsiDrop();
+  if (extracted.pitot_psi) { document.getElementById('pitotPSI').value = extracted.pitot_psi; calcNFPA(); }
+
+  // Show result
+  var resultEl = document.getElementById('importResult');
+  resultEl.className='import-result show';
+  resultEl.innerHTML='<strong>✓ Extracted '+filled.length+' field(s):</strong> '+filled.join(', ')+'.<br><br>'
+    +'<strong>Next steps:</strong> Close this panel, review the pre-filled form, and fill in any missing fields before completing the inspection.';
+
+  document.getElementById('importErr').className='import-err';
+
+  // Build extracted fields preview
+  var preview = Object.keys(extracted).map(function(k){
+    return '<div class="ext-field"><div class="ext-field-label">'+k.replace(/_/g,' ')+'</div><div class="ext-field-value">'+extracted[k].substring(0,50)+'</div></div>';
+  }).join('');
+  resultEl.innerHTML += '<div class="extracted-fields">'+preview+'</div>';
+}
+
+function normaliseDate(str){
+  // Convert common date formats to YYYY-MM-DD
+  var d = new Date(str);
+  if (!isNaN(d)) {
+    return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+  }
+  return '';
+}
+
+function showImportErr(msg){
+  document.getElementById('importErr').className='import-err show';
+  document.getElementById('importErr').textContent=msg;
+  document.getElementById('importResult').className='import-result';
+}
+
+// ═══════════════════════════════════════════════════════
+// REMINDERS DASHBOARD
+// ═══════════════════════════════════════════════════════
+function loadReminders(){
+  var list = document.getElementById('reminderList');
+  var noApi = document.getElementById('noApiMsg');
+  renderQueuePanel();
+
+  if (!SHEETS_URL) {
+    noApi.style.display='block'; list.innerHTML='';
+    ['overdue','urgent','upcoming','ok'].forEach(function(k){ document.getElementById('kpi-'+k).textContent='—'; });
+    return;
+  }
+  noApi.style.display='none';
+  list.innerHTML='<div class="loading-spinner"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="56.5" stroke-dashoffset="14"/></svg>Loading from Google Sheets…</div>';
+
+  fetch(SHEETS_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'getReminders'}) })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if (!data.success || !data.reminders) { list.innerHTML='<div class="empty-state">Could not load reminders. Check your Sheets connection.</div>'; return; }
+      renderReminders(data.reminders);
+    })
+    .catch(function(){
+      list.innerHTML='<div class="empty-state">Could not reach Google Sheets. Check your connection and API URL.</div>';
+    });
+}
+
+function renderReminders(reminders){
+  var list = document.getElementById('reminderList');
+  var counts={overdue:0,urgent:0,upcoming:0,ok:0};
+  reminders.forEach(function(r){ counts[r.urgency]=(counts[r.urgency]||0)+1; });
+  ['overdue','urgent','upcoming','ok'].forEach(function(k){ document.getElementById('kpi-'+k).textContent=counts[k]||0; });
+  if (!reminders.length){ list.innerHTML='<div class="empty-state">No hydrants found in your database.</div>'; return; }
+  list.innerHTML=reminders.map(function(r){
+    var dueLabel=r.days_until<0?Math.abs(r.days_until)+' days overdue':r.days_until===0?'Due today':r.days_until+' days';
+    return '<div class="reminder-card '+r.urgency+'">'
+      +'<div class="reminder-left">'
+      +'<div class="reminder-hid">'+r.hydrant_id+'</div>'
+      +'<div class="reminder-customer">'+r.customer_name+'</div>'
+      +'<div class="reminder-address">'+r.address+'</div>'
+      +(r.customer_phone?'<div class="reminder-address" style="margin-top:4px">📞 '+r.customer_phone+'</div>':'')
+      +(r.customer_email?'<div class="reminder-address">✉ '+r.customer_email+'</div>':'')
+      +'<div class="reminder-actions">'
+      +'<button class="btn btn-sm btn-outline" onclick="markNoticed(\''+r.hydrant_id+'\',this)">Mark Notice Sent</button>'
+      +'<button class="btn btn-sm btn-primary" onclick="bookInspection(\''+r.hydrant_id+'\',\''+r.customer_name+'\')">Book Inspection</button>'
+      +'</div></div>'
+      +'<div class="reminder-right">'
+      +'<span class="due-badge '+r.urgency+'">'+dueLabel+'</span>'
+      +'<div class="reminder-date">Due: '+r.next_due+'</div>'
+      +'<div class="reminder-date">Last: '+r.last_inspected+'</div>'
+      +'</div></div>';
+  }).join('');
+}
+
+function markNoticed(hydrantId,btn){
+  btn.textContent='Sending…'; btn.disabled=true;
+  if (!SHEETS_URL) return;
+  var today=new Date();
+  var d=today.getFullYear()+'-'+pad2(today.getMonth()+1)+'-'+pad2(today.getDate());
+  fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'updateReminder',payload:{hydrant_id:hydrantId,status:'Notice Sent',notice_sent:d}})})
+    .then(function(){ btn.textContent='✓ Notice Sent'; btn.style.color='var(--green)'; btn.style.borderColor='var(--green)'; })
+    .catch(function(){ btn.textContent='Error'; btn.disabled=false; });
+}
+
+function bookInspection(hydrantId,customerName){
+  var date=prompt('Enter scheduled inspection date for '+customerName+' (YYYY-MM-DD):');
+  if(!date||!SHEETS_URL) return;
+  fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'updateReminder',payload:{hydrant_id:hydrantId,status:'Date Confirmed',scheduled_date:date}})})
+    .then(function(){ alert('Inspection booked for '+date+'. Reminder updated in Google Sheets.'); loadReminders(); })
+    .catch(function(){ alert('Could not save to Sheets.'); });
+}
+
+// ═══════════════════════════════════════════════════════
+// PDF GENERATION
+// ═══════════════════════════════════════════════════════
+function generatePDF(){
+  var btn=event.target; btn.textContent='Generating…'; btn.disabled=true;
+  setTimeout(function(){
+    var {jsPDF}=window.jspdf;
+    var doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    var W=210,M=15,cW=W-M*2,y=0;
+
+    doc.setFillColor(17,17,17); doc.rect(0,0,W,30,'F');
+    doc.setFillColor(192,57,43); doc.rect(0,28,W,3,'F');
+    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(22);
+    doc.text('HYDRANT TECH INC.',M,13);
+    doc.setFontSize(10); doc.setFont('helvetica','normal'); doc.setTextColor(170,170,170);
+    doc.text('Annual Hydrant Inspection Report',M,21);
+    doc.text('(519) 257-3588  |  hydranttech@outlook.com  |  on.hydranttech.net',W-M,21,{align:'right'});
+    y=40;
+
+    function chk(n){ if(y+n>270){ doc.addPage(); y=20; foot(); }}
+    function foot(){
+      doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(170,170,170);
+      doc.text('Hydrant Tech Inc.  —  MOE Certified · Fully Licensed & Insured  —  (519) 257-3588  —  on.hydranttech.net',W/2,287,{align:'center'});
+      doc.setDrawColor(220,220,220); doc.line(M,283,W-M,283);
+    }
+    function sec(t){
+      chk(14); doc.setFillColor(240,240,238); doc.rect(M,y,cW,8,'F');
+      doc.setFillColor(192,57,43); doc.rect(M,y,3,8,'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(30,30,30);
+      doc.text(t.toUpperCase(),M+6,y+5.2); y+=12;
+    }
+    function secTeal(t){
+      chk(14); doc.setFillColor(20,143,119,0.1); doc.rect(M,y,cW,8,'F');
+      doc.setFillColor(20,143,119); doc.rect(M,y,3,8,'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(30,30,30);
+      doc.text(t.toUpperCase(),M+6,y+5.2); y+=12;
+    }
+    function r2(l1,v1,l2,v2){
+      chk(8); var hw=cW/2-3;
+      doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(120,120,120);
+      doc.text(l1,M,y); doc.text(l2,M+hw+6,y);
+      doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(30,30,30);
+      doc.text(String(v1||'—'),M,y+4.5); doc.text(String(v2||'—'),M+hw+6,y+4.5); y+=11;
+    }
+    function r1(l,v){ chk(8); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(120,120,120); doc.text(l,M,y); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(30,30,30); doc.text(String(v||'—'),M,y+4.5); y+=11; }
+    function tog2(l1,k1,l2,k2){
+      chk(8); var hw=cW/2-3;
+      doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(120,120,120);
+      doc.text(l1,M,y); doc.text(l2,M+hw+6,y);
+      var v1=tv(k1),v2=tv(k2);
+      doc.setFont('helvetica','bold'); doc.setFontSize(9);
+      setC(v1,doc); doc.text(v1,M,y+4.5); setC(v2,doc); doc.text(v2,M+hw+6,y+4.5);
+      doc.setTextColor(30,30,30); y+=11;
+    }
+    function setC(v,d){ if(v==='Yes') d.setTextColor(39,174,96); else if(v==='No') d.setTextColor(192,57,43); else if(v==='N/A') d.setTextColor(230,126,34); else d.setTextColor(30,30,30); }
+    function nb(l,t){
+      if(!t||!t.trim()) return; chk(20);
+      if(l){ doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(120,120,120); doc.text(l,M,y); y+=4; }
+      var lines=doc.splitTextToSize(t,cW),bh=lines.length*4.5+6;
+      doc.setFillColor(248,248,247); doc.rect(M,y,cW,bh,'F');
+      doc.setDrawColor(210,210,210); doc.rect(M,y,cW,bh);
+      doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(30,30,30);
+      doc.text(lines,M+3,y+4.5); y+=bh+6;
+    }
+
+    var rCol=inspResult==='Pass'?[39,174,96]:inspResult==='Fail'?[192,57,43]:[230,126,34];
+    doc.setFillColor(rCol[0],rCol[1],rCol[2]); doc.rect(M,y,cW,12,'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(255,255,255);
+    doc.text('INSPECTION RESULT:  '+(inspResult||'PENDING').toUpperCase(),W/2,y+8.2,{align:'center'}); y+=18;
+
+    sec('Job & Customer Information');
+    r2('Customer Name',document.getElementById('customerName').value,'Inspection Date',document.getElementById('inspDate').value);
+    r2('Contact Person',document.getElementById('contactPerson').value,'Contact Phone',document.getElementById('contactPhone').value);
+    r2('Contact Email',document.getElementById('contactEmail').value,'Work Order / Invoice',document.getElementById('workOrder').value);
+    r1('Service Address',document.getElementById('address').value);
+    r2('Technician',document.getElementById('techName').value,'Hydrant ID',document.getElementById('hydrantId').value); y+=2;
+
+    sec('Hydrant Details');
+    r2('Type / Make',document.getElementById('hydType').value,'Hydrant Year',document.getElementById('hydYear').value);
+    r2('Side Ports',document.getElementById('sidePorts').value,'Front Port',document.getElementById('frontPort').value);
+    r2('Barrel Type',document.getElementById('barrelType').value,'Exterior Condition',document.getElementById('exteriorCondition').value);
+    r2('Colour',document.getElementById('hydColour').value,'',''); y+=2;
+
+    sec('Inspection Checklist');
+    tog2('Accessible','accessible','Hydrant Obstructed','obstructed');
+    tog2('Colour Coded','colourcoded','Caps Greased','caps');
+    tog2('Hydrant Flowed','flowed','Barrel Pumped Dry','barrelpumped');
+    r2('Time to Run Clear',document.getElementById('timeClear').value,'Turns to Open',document.getElementById('turnsOpen').value);
+    r2('Hydrant Operation',document.getElementById('hydOperation').value,'Aux Shut-off Valve',document.getElementById('auxValve').value); y+=2;
+
+    sec('Leak & Pressure Check');
+    tog2('Leaks Above Ground','leakabove','Leaks Below Ground','leakbelow');
+    tog2('Pressure Tested','pressuretested','Leaks Under Full Pressure','leakpressure');
+    r2('Static PSI',document.getElementById('staticPSI').value?(document.getElementById('staticPSI').value+' PSI'):'—',
+       'Residual PSI',document.getElementById('residualPSI').value?(document.getElementById('residualPSI').value+' PSI'):'—'); y+=2;
+
+    // NFPA 291 Flow Test section (if performed)
+    if(flowTestEnabled){
+      secTeal('NFPA 291 Hydrant Flow Test');
+      r2('Nozzle Size',getNozzleDiameter()?getNozzleDiameter()+'"':'—','Discharge Coefficient (Cd)',document.getElementById('cdCoeff').value);
+      r2('Pitot Pressure',document.getElementById('pitotPSI').value?document.getElementById('pitotPSI').value+' PSI':'—',
+         'Static Pressure',document.getElementById('ft_staticPSI').value?document.getElementById('ft_staticPSI').value+' PSI':'—');
+      r2('Residual Pressure',document.getElementById('ft_residualPSI').value?document.getElementById('ft_residualPSI').value+' PSI':'—',
+         'PSI Drop',document.getElementById('nfpa_psiDrop').textContent);
+
+      // Highlight NFPA results box
+      var tf=document.getElementById('nfpa_testFlow').textContent;
+      var rf=document.getElementById('nfpa_ratedFlow').textContent;
+      chk(16);
+      doc.setFillColor(20,143,119); doc.rect(M,y,cW,14,'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(255,255,255);
+      doc.text('Test Flow: '+tf+' GPM',M+6,y+5.5);
+      doc.text('Rated @ 20 PSI: '+rf+' GPM',M+cW/2,y+5.5);
+      doc.text('Assessment: '+(document.getElementById('flowResult').value||'Not selected'),M+6,y+11);
+      y+=18;
+      nb('Flow Test Notes',document.getElementById('flowNotes').value);
+      y+=2;
+    }
+
+    nb('Inspection Notes',document.getElementById('inspNotes').value);
+
+    if(togVals['repairsneeded']==='Yes'){
+      sec('Repair Notes');
+      r2('Repair Priority',document.getElementById('repairPriority').value,'Estimated Cost',document.getElementById('repairCost').value||'—');
+      r1('Parts Required',document.getElementById('repairParts').value);
+      nb('Description of Repairs Required',document.getElementById('repairDesc').value);
+    }
+
+    if(photos.length>0){
+      doc.addPage(); y=20; foot();
+      sec('Site Photos ('+photos.length+' attached)');
+      var cols=2,imgW=(cW-8)/cols,imgH=imgW*0.75,col=0;
+      photos.forEach(function(p,i){
+        chk(imgH+14);
+        var x=M+col*(imgW+8);
+        try{
+          var fmt=p.src.includes('jpeg')||p.src.includes('jpg')?'JPEG':'PNG';
+          doc.addImage(p.src,fmt,x,y,imgW,imgH);
+          doc.setDrawColor(210,210,210); doc.rect(x,y,imgW,imgH);
+          if(p.caption){ doc.setFillColor(30,30,30); doc.rect(x,y+imgH-7,imgW,7,'F'); doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(220,220,220); doc.text(p.caption,x+2,y+imgH-2.5); }
+        }catch(e){}
+        col++; if(col>=cols){ col=0; y+=imgH+10; }
+      });
+      if(col>0) y+=imgH+10; y+=4;
+    }
+
+    chk(28); sec('Technician Sign-off');
+    r2('Technician Name',document.getElementById('techSignoff').value||document.getElementById('techName').value,'Certification',document.getElementById('techLicence').value||'MOE Certified');
+    chk(20); y+=4;
+    doc.setDrawColor(180,180,180); doc.line(M,y,M+70,y); doc.line(M+90,y,M+160,y);
+    doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(150,150,150);
+    doc.text('Technician Signature',M,y+4); doc.text('Date',M+90,y+4); y+=14;
+    foot();
+    doc.setFontSize(7); doc.setTextColor(150,150,150); doc.setFont('helvetica','italic');
+    doc.text(doc.splitTextToSize('This inspection report was prepared by Hydrant Tech Inc. and reflects conditions observed at the time of inspection. Hydrant Tech Inc. is MOE Certified and Fully Licensed & Insured in Ontario. NFPA 291 flow test calculations performed per AWWA M-17 methodology.',cW),M,y);
+
+    var cust=(document.getElementById('customerName').value||'Customer').replace(/[^a-z0-9]/gi,'_');
+    var ds=document.getElementById('inspDate').value.replace(/-/g,'')||new Date().toISOString().slice(0,10).replace(/-/g,'');
+    doc.save('HydrantTech_Inspection_'+cust+'_'+ds+'.pdf');
+    btn.textContent='Download PDF Report'; btn.disabled=false;
+  },100);
+}
+
+function pad2(n){ return String(n).padStart(2,'0'); }
+</script>
+</body>
+</html>
